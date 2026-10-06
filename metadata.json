@@ -1,0 +1,8 @@
+{
+  "name": "Mayora United Home",
+  "description": "© 2026 Mayora United Home - All Rights Reserved | Created by Ibnu.",
+  "permissions": [],
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

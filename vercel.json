@@ -1,5 +1,0 @@
-{
-  "rootDirectory": "frontend",
-  "buildCommand": "yarn build",
-  "outputDirectory": "build"
-}
