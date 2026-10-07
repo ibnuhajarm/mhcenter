@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ShieldStar, Lock, ArrowLeft } from "@phosphor-icons/react";
+import { ShieldStar, Lock, ArrowLeft, ArrowsClockwise } from "@phosphor-icons/react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import logo from "@/assets/logo.webp";
@@ -10,6 +10,7 @@ import Footer from "@/components/Footer";
 export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const nav = useNavigate();
   const { loginAdmin } = useAuth();
 
@@ -25,6 +26,19 @@ export default function AdminLoginPage() {
       toast.error(err?.response?.data?.detail || "Login gagal");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const onResetPassword = async () => {
+    setResetting(true);
+    try {
+      await api.post("/auth/admin-reset-password");
+      setPassword("");
+      toast.success("Password admin berhasil di-reset. Silakan masukkan password.");
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Gagal mereset password");
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -54,7 +68,19 @@ export default function AdminLoginPage() {
         <p className="mt-2 text-sm text-zinc-400">Kelola sinkronisasi Google Sheet & konfigurasi sistem.</p>
 
         <form onSubmit={onSubmit} className="mt-8 border-2 border-zinc-700 bg-zinc-800 p-6" data-testid="admin-login-form">
-          <label className="label-caps mb-2 block !text-zinc-400">Password Admin</label>
+          <div className="mb-2 flex items-center justify-between">
+            <label className="label-caps !text-zinc-400">Password Admin</label>
+            <button
+              type="button"
+              onClick={onResetPassword}
+              disabled={resetting}
+              className="text-[11px] font-bold text-zinc-400 hover:text-white uppercase tracking-wider flex items-center gap-1.5 transition-colors"
+              data-testid="btn-admin-reset-password"
+            >
+              <ArrowsClockwise size={13} weight="bold" className={resetting ? "animate-spin" : ""} />
+              {resetting ? "Mereset..." : "Reset Password"}
+            </button>
+          </div>
           <div className="mb-6 flex items-center gap-2 border-2 border-zinc-600 bg-zinc-900 px-3">
             <Lock size={20} weight="bold" className="text-zinc-400" />
             <input
@@ -74,9 +100,6 @@ export default function AdminLoginPage() {
           >
             {loading ? "Memproses..." : "Masuk Panel Admin"}
           </button>
-          <p className="mt-4 text-center text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-            Default: admin123
-          </p>
         </form>
 
         <Footer className="mt-8 text-zinc-400" />

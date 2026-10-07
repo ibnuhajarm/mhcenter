@@ -38,7 +38,7 @@ export default function AdminPanel() {
   const [lastSync, setLastSync] = useState(null);
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [passwords, setPasswords] = useState({ current: "", next: "" });
+  const [passwords, setPasswords] = useState({ newPassword: "", confirmPassword: "" });
 
   const load = async () => {
     try {
@@ -84,16 +84,33 @@ export default function AdminPanel() {
   };
 
   const updatePassword = async () => {
-    if (!passwords.current || !passwords.next) return toast.error("Isi kedua password");
+    if (!passwords.newPassword || !passwords.confirmPassword) {
+      return toast.error("Isi password baru dan konfirmasi password");
+    }
+    if (passwords.newPassword.length < 4) {
+      return toast.error("Password baru minimal 4 karakter");
+    }
+    if (passwords.newPassword !== passwords.confirmPassword) {
+      return toast.error("Konfirmasi password tidak cocok");
+    }
     try {
       await api.post("/admin/password", {
-        current_password: passwords.current,
-        new_password: passwords.next,
+        new_password: passwords.newPassword,
       });
-      toast.success("Password admin diubah");
-      setPasswords({ current: "", next: "" });
+      toast.success("Password admin berhasil diubah!");
+      setPasswords({ newPassword: "", confirmPassword: "" });
     } catch (err) {
       toast.error(err?.response?.data?.detail || "Gagal ubah password");
+    }
+  };
+
+  const resetPassword = async () => {
+    try {
+      await api.post("/admin/reset-password");
+      toast.success("Password admin otomatis berhasil di-reset kembali!");
+      setPasswords({ newPassword: "", confirmPassword: "" });
+    } catch (err) {
+      toast.error(err?.response?.data?.detail || "Gagal reset password");
     }
   };
 
@@ -208,31 +225,47 @@ export default function AdminPanel() {
             <Key size={20} weight="bold" />
             <h2 className="text-lg font-black uppercase tracking-tight">Ganti Password Admin</h2>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              data-testid="input-current-password"
-              type="password"
-              placeholder="Password saat ini"
-              value={passwords.current}
-              onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
-              className="border-2 border-zinc-900 bg-zinc-50 px-3 py-2.5 text-sm outline-none"
-            />
-            <input
-              data-testid="input-new-password"
-              type="password"
-              placeholder="Password baru"
-              value={passwords.next}
-              onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
-              className="border-2 border-zinc-900 bg-zinc-50 px-3 py-2.5 text-sm outline-none"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="label-caps mb-1.5 block">Password Baru</label>
+              <input
+                data-testid="input-new-password"
+                type="password"
+                placeholder="Masukkan password baru"
+                value={passwords.newPassword}
+                onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
+                className="w-full border-2 border-zinc-900 bg-zinc-50 px-3 py-2.5 text-sm outline-none"
+              />
+            </div>
+            <div>
+              <label className="label-caps mb-1.5 block">Konfirmasi Password</label>
+              <input
+                data-testid="input-confirm-password"
+                type="password"
+                placeholder="Ulangi password baru"
+                value={passwords.confirmPassword}
+                onChange={(e) => setPasswords({ ...passwords, confirmPassword: e.target.value })}
+                className="w-full border-2 border-zinc-900 bg-zinc-50 px-3 py-2.5 text-sm outline-none"
+              />
+            </div>
           </div>
-          <button
-            data-testid="btn-change-admin-password"
-            onClick={updatePassword}
-            className="mt-4 border-2 border-zinc-900 bg-white px-4 py-2 text-xs font-black uppercase tracking-widest active:translate-y-[1px]"
-          >
-            Update Password
-          </button>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              data-testid="btn-change-admin-password"
+              onClick={updatePassword}
+              className="border-2 border-zinc-900 bg-[#E11414] px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white shadow-brutal-sm active:translate-y-[1px]"
+            >
+              Update Password
+            </button>
+            <button
+              type="button"
+              data-testid="btn-admin-panel-reset-password"
+              onClick={resetPassword}
+              className="border-2 border-zinc-900 bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-zinc-900 shadow-brutal-sm hover:bg-zinc-100 active:translate-y-[1px]"
+            >
+              Reset Password
+            </button>
+          </div>
         </div>
 
         <Footer className="mt-8 text-zinc-500" />

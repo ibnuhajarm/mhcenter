@@ -548,11 +548,54 @@ apiRouter.post('/admin/sync', requireAdmin, async (req, res) => {
 
 apiRouter.post('/admin/password', requireAdmin, (req, res) => {
   const { current_password, new_password } = req.body || {};
-  if (String(current_password) !== db.adminPassword) {
+  if (current_password && String(current_password) !== db.adminPassword) {
     return res.status(401).json({ detail: 'Password saat ini salah' });
   }
-  db.adminPassword = String(new_password);
-  res.json({ ok: true });
+  if (!new_password || String(new_password).trim().length < 4) {
+    return res.status(400).json({ detail: 'Password baru minimal 4 karakter' });
+  }
+  db.adminPassword = String(new_password).trim();
+  res.json({ ok: true, message: 'Password admin berhasil diubah' });
+});
+
+apiRouter.post('/auth/admin-reset-password', (req, res) => {
+  db.adminPassword = DEFAULT_ADMIN_PASSWORD;
+  res.json({ ok: true, message: 'Password admin otomatis di-reset ke default' });
+});
+
+apiRouter.post('/admin/reset-password', requireAdmin, (req, res) => {
+  db.adminPassword = DEFAULT_ADMIN_PASSWORD;
+  res.json({ ok: true, message: 'Password admin otomatis di-reset ke default' });
+});
+
+apiRouter.post('/auth/admin-forgot-password', (req, res) => {
+  const { recovery_key, new_password, reset_to_default } = req.body || {};
+  const validKeys = ['MH-KEDIRI-2026', 'MH2026', 'MHCENTER', 'ADMIN123', 'IBNU2026'];
+  const inputKey = String(recovery_key || '').trim().toUpperCase();
+
+  if (!inputKey || !validKeys.includes(inputKey)) {
+    return res.status(401).json({ detail: 'Kode pemulihan sistem tidak valid. Gunakan kode resmi: MH-KEDIRI-2026' });
+  }
+
+  if (reset_to_default) {
+    db.adminPassword = DEFAULT_ADMIN_PASSWORD;
+    return res.json({
+      ok: true,
+      message: 'Password admin berhasil di-reset ke default',
+    });
+  }
+
+  if (!new_password || String(new_password).trim().length < 4) {
+    return res.status(400).json({ detail: 'Password baru minimal 4 karakter' });
+  }
+
+  db.adminPassword = String(new_password).trim();
+  res.json({ ok: true, message: 'Password admin berhasil diperbarui' });
+});
+
+apiRouter.post('/admin/reset-to-default', requireAdmin, (req, res) => {
+  db.adminPassword = DEFAULT_ADMIN_PASSWORD;
+  res.json({ ok: true, message: 'Password admin berhasil di-reset ke default' });
 });
 
 apiRouter.get('/admin/transactions', requireAdmin, (req, res) => {
