@@ -39,6 +39,7 @@ interface StokSales {
 }
 
 interface StokGudang {
+  kode_gudang: string;
   kode_produk: string;
   qty: number;
 }
@@ -116,16 +117,16 @@ const db = {
     { kode_sales: '79', kode_produk: '315200', qty: 20 },
   ] as StokSales[],
   stok_gudang: [
-    { kode_produk: '315200', qty: 150 },
-    { kode_produk: '315486', qty: 300 },
-    { kode_produk: '370197', qty: 120 },
-    { kode_produk: '410696', qty: 80 },
-    { kode_produk: '410721', qty: 95 },
-    { kode_produk: '410764', qty: 110 },
-    { kode_produk: '370068', qty: 50 },
-    { kode_produk: '316857', qty: 231 },
-    { kode_produk: '370072', qty: 100 },
-    { kode_produk: '370152', qty: 100 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '315200', qty: 150 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '315486', qty: 300 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '370197', qty: 120 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '410696', qty: 80 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '410721', qty: 95 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '410764', qty: 110 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '370068', qty: 50 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '316857', qty: 231 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '370072', qty: 100 },
+    { kode_gudang: 'GUDANG-UTAMA', kode_produk: '370152', qty: 100 },
   ] as StokGudang[],
   transactions: [] as Transaction[],
 };
@@ -348,6 +349,7 @@ apiRouter.get('/stock/gudang', requireSales, (req, res) => {
       const prod = productMap.get(s.kode_produk);
       if (!prod) return null;
       return {
+        kode_gudang: s.kode_gudang,
         kode_produk: s.kode_produk,
         nama_produk: prod.nama_produk,
         harga_jual: prod.harga_jual,
@@ -403,12 +405,28 @@ apiRouter.post('/transaction/loading', requireSales, (req, res) => {
     return res.status(400).json({ detail: 'Item transaksi diperlukan' });
   }
 
-  // Warehouse stock check
+  // Validate the combined quantity per warehouse/product pair before saving.
+  const requestedStock = new Map<string, number>();
   for (const item of items) {
-    const qty = Number(item.qty || 0);
-    const gudang = db.stok_gudang.find(g => g.kode_produk === item.kode_produk);
+    if (!item || typeof item !== 'object') {
+      return res.status(400).json({ detail: 'Format item loading tidak valid' });
+    }
+    const qty = Number(item.qty);
+    const kode_gudang = String(item.kode_gudang || '').trim();
+    const kode_produk = String(item.kode_produk || '').trim();
+    if (!kode_gudang || !kode_produk || !Number.isFinite(qty) || qty <= 0) {
+      return res.status(400).json({ detail: 'Gudang, produk, dan qty loading wajib valid' });
+    }
+    const key = `${kode_gudang}\u0000${kode_produk}`;
+    requestedStock.set(key, (requestedStock.get(key) || 0) + qty);
+  }
+  for (const [key, qty] of requestedStock) {
+    const [kode_gudang, kode_produk] = key.split('\u0000');
+    const gudang = db.stok_gudang.find(
+      g => g.kode_gudang === kode_gudang && g.kode_produk === kode_produk
+    );
     if (!gudang || gudang.qty < qty) {
-      return res.status(400).json({ detail: `Stok gudang tidak cukup untuk ${item.nama_produk}` });
+      return res.status(400).json({ detail: `Stok gudang ${kode_gudang} tidak cukup untuk produk ${kode_produk}` });
     }
   }
 
@@ -533,6 +551,7 @@ apiRouter.post('/admin/sync', requireAdmin, async (req, res) => {
       db.stok_gudang = dicts
         .filter(d => d.kode_produk)
         .map(d => ({
+          kode_gudang: String(d.kode_gudang || 'GUDANG-UTAMA').trim(),
           kode_produk: String(d.kode_produk).trim(),
           qty: parseInt(String(d.qty_produk || d.qty || '0').replace(/[,.]/g, ''), 10) || 0,
         }));

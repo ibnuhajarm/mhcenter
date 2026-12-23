@@ -20,7 +20,7 @@ const FIELDS = [
   { key: "master_produk", label: "Master Produk", desc: "kode_produk, nama_produk, harga_jual" },
   { key: "program_berjalan", label: "Program Berjalan", desc: "kode_produk, beli, gratis, potongan_harga" },
   { key: "stok_sales", label: "Stok Actual Sales", desc: "kode_sales, kode_produk, qty_pembawaan" },
-  { key: "stok_gudang", label: "Stok Gudang", desc: "kode_produk, qty_produk" },
+  { key: "stok_gudang", label: "Stok Gudang & Loading", desc: "kode_gudang, kode_produk, qty_produk" }
 ];
 
 /* eslint-disable react-hooks/exhaustive-deps */
