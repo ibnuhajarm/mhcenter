@@ -89,7 +89,7 @@ const ReceiptExport = forwardRef(function ReceiptExport(
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
         <thead>
           <tr style={{ borderBottom: "2px solid #09090B" }}>
-            <th style={{ ...th, width: 90, textAlign: "left" }}>KODE</th>
+            <th style={{ ...th, width: 120, textAlign: "left" }}>GUDANG / KODE</th>
             <th style={{ ...th, textAlign: "left" }}>PRODUK</th>
             <th style={{ ...th, width: 55, textAlign: "center" }}>QTY</th>
             {hasBonus && <th style={{ ...th, width: 65, textAlign: "center" }}>BONUS</th>}
@@ -101,7 +101,10 @@ const ReceiptExport = forwardRef(function ReceiptExport(
         <tbody>
           {items.map((it, idx) => (
             <tr key={idx} style={{ borderBottom: "1px dashed #a1a1aa" }}>
-              <td style={{ ...td, fontWeight: 700 }}>{it.kode_produk}</td>
+              <td style={{ ...td, fontWeight: 700 }}>
+                {it.kode_gudang ? <div style={{ fontSize: 10, color: "#52525B", marginBottom: 3 }}>{it.kode_gudang}</div> : null}
+                {it.kode_produk}
+              </td>
               <td style={{ ...td, textAlign: "left", textTransform: "uppercase" }}>{it.nama_produk}</td>
               <td style={{ ...td, textAlign: "center", fontWeight: 700 }}>{it.qty}</td>
               {hasBonus && (

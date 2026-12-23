@@ -1,4 +1,4 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FloppyDisk } from "@phosphor-icons/react";
 import { fmtRp } from "@/lib/api";
 
@@ -20,20 +20,21 @@ export default function ReviewDialog({
       >
         <DialogHeader className="border-b-2 border-zinc-900 p-4 text-left">
           <DialogTitle className="text-lg font-black uppercase tracking-tight">{title}</DialogTitle>
-          <p className="text-xs text-zinc-500">
+          <DialogDescription className="text-xs text-zinc-500">
             Periksa kembali sebelum simpan · {items.length} item · {totalUnit} unit
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         <div className="max-h-[50vh] space-y-2 overflow-y-auto p-4" data-testid="review-item-list">
           {items.map((it, idx) => (
             <div
               key={idx}
-              data-testid={`review-item-${it.kode_produk}`}
+              data-testid={`review-item-${it.kode_gudang ? `${it.kode_gudang}-` : ""}${it.kode_produk}`}
               className="flex items-start justify-between gap-3 border-b border-dashed border-zinc-300 pb-2 text-sm"
             >
               <div className="min-w-0">
                 <div className="mono text-[10px] font-bold text-zinc-500">{it.kode_produk}</div>
+                {it.kode_gudang ? <div className="text-[11px] font-semibold text-zinc-600">Gudang: {it.kode_gudang}</div> : null}
                 <div className="font-bold leading-tight">{it.nama_produk}</div>
                 <div className="mono text-xs text-zinc-500">
                   {it.qty} × {fmtRp(it.harga_jual)}

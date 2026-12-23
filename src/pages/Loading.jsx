@@ -31,36 +31,41 @@ export default function Loading() {
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();
     return stock.filter(
-      (p) => !q || p.nama_produk.toLowerCase().includes(q) || p.kode_produk.toLowerCase().includes(q)
+      (p) => !q || p.nama_produk.toLowerCase().includes(q) || p.kode_produk.toLowerCase().includes(q) || p.kode_gudang.toLowerCase().includes(q)
     );
   }, [stock, query]);
 
   const items = useMemo(
     () =>
       stock
-        .filter((p) => cart[p.kode_produk] > 0)
-        .map((p) => ({
-          kode_produk: p.kode_produk,
-          nama_produk: p.nama_produk,
-          qty: cart[p.kode_produk],
-          harga_jual: p.harga_jual,
-          subtotal: cart[p.kode_produk] * p.harga_jual,
-        })),
+        .filter((p) => cart[`${p.kode_gudang}::${p.kode_produk}`] > 0)
+        .map((p) => {
+          const key = `${p.kode_gudang}::${p.kode_produk}`;
+          return {
+            kode_gudang: p.kode_gudang,
+            kode_produk: p.kode_produk,
+            nama_produk: p.nama_produk,
+            qty: cart[key],
+            harga_jual: p.harga_jual,
+            subtotal: cart[key] * p.harga_jual,
+          };
+        }),
     [cart, stock]
   );
   const grandTotal = items.reduce((s, i) => s + i.subtotal, 0);
   const totalUnit = items.reduce((s, i) => s + i.qty, 0);
 
   const change = (p, delta) => {
+    const key = `${p.kode_gudang}::${p.kode_produk}`;
     setCart((c) => {
-      const cur = c[p.kode_produk] || 0;
+      const cur = c[key] || 0;
       let next = cur + delta;
       if (next < 0) next = 0;
       if (next > p.qty) {
-        toast.error(`Stok gudang hanya ${p.qty}`);
-        return { ...c, [p.kode_produk]: p.qty };
+        toast.error(`Stok gudang ${p.kode_gudang} hanya ${p.qty}`);
+        return { ...c, [key]: p.qty };
       }
-      return { ...c, [p.kode_produk]: next };
+      return { ...c, [key]: next };
     });
   };
 
@@ -114,12 +119,14 @@ export default function Loading() {
         ) : (
           <ul className="divide-y-2 divide-zinc-100">
             {filtered.map((p) => {
-              const qty = cart[p.kode_produk] || 0;
+              const key = `${p.kode_gudang}::${p.kode_produk}`;
+              const qty = cart[key] || 0;
               return (
-                <li key={p.kode_produk} className="p-3" data-testid={`gudang-row-${p.kode_produk}`}>
+                <li key={key} className="p-3" data-testid={`gudang-row-${p.kode_gudang}-${p.kode_produk}`}>
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="mono text-[10px] font-bold text-zinc-500">{p.kode_produk}</div>
+                      <div className="text-xs font-bold text-zinc-600">Gudang: {p.kode_gudang}</div>
                       <div className="text-sm font-bold leading-tight">{p.nama_produk}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                         <span className="mono font-bold">{fmtRp(p.harga_jual)}</span>
@@ -130,24 +137,25 @@ export default function Loading() {
                     </div>
                     <div className="flex items-center gap-1">
                       <button
-                        data-testid={`btn-gudang-minus-${p.kode_produk}`}
+                        data-testid={`btn-gudang-minus-${p.kode_gudang}-${p.kode_produk}`}
                         onClick={() => change(p, -1)}
                         className="h-9 w-9 border-2 border-zinc-900 bg-white active:translate-y-[1px]"
                       >
                         <Minus size={14} weight="bold" className="mx-auto" />
                       </button>
                       <input
-                        data-testid={`input-gudang-qty-${p.kode_produk}`}
+                        data-testid={`input-gudang-qty-${p.kode_gudang}-${p.kode_produk}`}
                         type="number"
                         value={qty}
                         onChange={(e) => {
                           const n = parseInt(e.target.value || "0", 10);
-                          setCart((c) => ({ ...c, [p.kode_produk]: Math.max(0, Math.min(n, p.qty)) }));
+                          const key = `${p.kode_gudang}::${p.kode_produk}`;
+                          setCart((c) => ({ ...c, [key]: Math.max(0, Math.min(n, p.qty)) }));
                         }}
                         className="mono h-9 w-12 border-y-2 border-zinc-900 bg-zinc-50 text-center font-bold outline-none"
                       />
                       <button
-                        data-testid={`btn-gudang-plus-${p.kode_produk}`}
+                        data-testid={`btn-gudang-plus-${p.kode_gudang}-${p.kode_produk}`}
                         onClick={() => change(p, 1)}
                         className="h-9 w-9 border-2 border-zinc-900 bg-[#E11414] text-white active:translate-y-[1px]"
                       >
